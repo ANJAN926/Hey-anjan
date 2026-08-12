@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Live Camera</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      padding: 20px;
+      background: #111;
+      color: white;
+    }
+    button, input {
+      padding: 12px;
+      margin: 8px;
+      font-size: 16px;
+      border-radius: 8px;
+    }
+    video {
+      width: 100%;
+      max-width: 500px;
+      margin-top: 15px;
+      border-radius: 12px;
+    }
+    #id {
+      font-weight: bold;
+      color: #00ff88;
+      word-break: break-all;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>📷 My Live Camera</h2>
+
+<button onclick="startCamera()">Start Camera</button>
+
+<p>Camera ID:</p>
+<p id="id">Not started</p>
+
+<hr>
+
+<input id="remoteId" placeholder="Enter Camera ID">
+<br>
+<button onclick="watchCamera()">Watch Live</button>
+
+<br>
+<video id="video" autoplay playsinline controls></video>
+
+<script>
+let peer;
+let localStream;
+
+function startCamera() {
+  navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: true
+  }).then(stream => {
+
+    localStream = stream;
+    document.getElementById("video").srcObject = stream;
+
+    peer = new Peer();
+
+    peer.on("open", id => {
+      document.getElementById("id").innerText = id;
+    });
+
+    peer.on("call", call => {
+      call.answer(localStream);
+
+      call.on("stream", remoteStream => {
+        document.getElementById("video").srcObject = remoteStream;
+      });
+    });
+
+  }).catch(error => {
+    alert("Camera permission required: " + error.message);
+  });
+}
+
+function watchCamera() {
+
+  const remoteId =
+    document.getElementById("remoteId").value.trim();
+
+  if (!remoteId) {
+    alert("Camera ID enter karo");
+    return;
+  }
+
+  peer = new Peer();
+
+  navigator.mediaDevices.getUserMedia({
+    video: false,
+    audio: false
+  }).catch(() => {});
+
+  peer.on("open", () => {
+
+    const call = peer.call(remoteId, new MediaStream());
+
+    call.on("stream", remoteStream => {
+      document.getElementById("video").srcObject = remoteStream;
+    });
+
+  });
+}
+</script>
+
+</body>
+</html>
